@@ -154,6 +154,8 @@ class AlarmService : Service() {
                 vibrationService?.stopVibrating()
                 volumeService?.restorePreviousVolume(showSystemUI)
                 volumeService?.abandonAudioFocus()
+                ringingAlarmIds = audioService?.getPlayingMediaPlayersIds() ?: listOf()
+                AlarmRingingLiveData.instance.update(ringingAlarmIds.isNotEmpty())
             }
         }
 
@@ -244,16 +246,14 @@ class AlarmService : Service() {
     }
 
     private fun stopAlarm(id: Int) {
-        AlarmRingingLiveData.instance.update(false)
         try {
-            val playingIds = audioService?.getPlayingMediaPlayersIds() ?: listOf()
-            ringingAlarmIds = playingIds
-
             // Safely call methods on 'volumeService' and 'audioService'
             volumeService?.restorePreviousVolume(showSystemUI)
             volumeService?.abandonAudioFocus()
 
             audioService?.stopAudio(id)
+            ringingAlarmIds = audioService?.getPlayingMediaPlayersIds() ?: listOf()
+            AlarmRingingLiveData.instance.update(ringingAlarmIds.isNotEmpty())
 
             // Check if media player is empty safely
             if (audioService?.isMediaPlayerEmpty() == true) {
